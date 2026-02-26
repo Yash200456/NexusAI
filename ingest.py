@@ -29,5 +29,5 @@ def ingest_pdf_to_pinecone(file_path):
     print("✅ Ingestion Complete!")
 
 if __name__ == "__main__":
-    # Change "data.pdf" to whatever your filename is!
-    ingest_pdf_to_pinecone("data.pdf")
+    # Add the extra .pdf here
+    ingest_pdf_to_pinecone("data.pdf.pdf")
