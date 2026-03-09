@@ -1,34 +1,43 @@
 import os
-import time
 from dotenv import load_dotenv
 from langchain_pinecone import PineconeVectorStore
 from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGenerativeAI
-from langchain.chains import RetrievalQA
 
 load_dotenv()
 
 def ask_nexus(query):
-    print("\n... Accessing Vector Database ...")
-    # 1. Setup Embeddings
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
-    index_name = os.getenv("PINECONE_INDEX_NAME")
+    print("\n... Searching Vector Database ...")
     
-    # 2. Connect to the "Memory"
+    # 1. Setup Embeddings & DB Connection
+  embeddings = GoogleGenerativeAIEmbeddings(model="models/text-embedding-004")
+    index_name = os.getenv("PINECONE_INDEX_NAME")
     vector_store = PineconeVectorStore(index_name=index_name, embedding=embeddings)
+
+    # 2. MANUALLY retrieve the most relevant chunks (Top 3)
+    retriever = vector_store.as_retriever(search_kwargs={"k": 3})
+    relevant_docs = retriever.invoke(query)
+    
+    # Combine the text from the retrieved documents into one string
+    context = "\n\n".join([doc.page_content for doc in relevant_docs])
 
     # 3. Setup the Brain (Gemini 1.5)
     llm = ChatGoogleGenerativeAI(model="gemini-1.5-pro", temperature=0.3)
 
-    # 4. Create the Thinking Chain
-    qa_chain = RetrievalQA.from_chain_type(
-        llm=llm,
-        chain_type="stuff",
-        retriever=vector_store.as_retriever()
-    )
+    # 4. Create the precise prompt to prevent hallucinations
+    prompt = f"""
+    You are NexusAI, a precise enterprise assistant. 
+    Answer the user's question using ONLY the context provided below. 
+    If the answer is not in the context, simply say "I cannot find the answer in the provided documents."
 
-    # 5. Get the answer
-    result = qa_chain.invoke(query)
-    return result["result"]
+    Context:
+    {context}
+
+    Question: {query}
+    """
+
+    # 5. Ask Gemini and get the exact response
+    result = llm.invoke(prompt)
+    return result.content
 
 if __name__ == "__main__":
     print("🤖 NexusAI is ready! Type 'exit' to stop.")

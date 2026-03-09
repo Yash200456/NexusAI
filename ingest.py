@@ -9,7 +9,7 @@ load_dotenv()
 
 def ingest_pdf_to_pinecone(file_path):
     # 1. Initialize Gemini Embeddings
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
+    embeddings = GoogleGenerativeAIEmbeddings(model="models/text-embedding-004")
     
     # 2. Load and Split PDF
     loader = PyPDFLoader(file_path)
